@@ -1,0 +1,24 @@
+# 两个方向共用同一配方，模型名对应开发机上经过校验的 Base 权重目录。
+models: [Qwen3.5-4B-Base, Llama-3.2-3B]
+# 供体和接收模型各取三层，编号从零开始。用独立验证集上的全词表 KL 选层。
+cuts: [3, 9, 17]
+grid:
+  fit_articles_per_source: 24
+  validation_articles_per_source: 8
+  receiver_context_limit: 192
+train:
+  steps: 10000
+  # 每一步的样本总数按八卡均分，序列长度以输出侧词表计。
+  global_batch: 256
+  microbatch: 8
+  length: 512
+  # 每个窗口只在最后这些位置计算原生输出模型到接力模型的 KL。
+  supervised_positions: 16
+  seed: 811
+  warmup_steps: 128
+  peak_lr: 0.0001
+  final_lr: 0.00001
+  # 只训练仿射映射；矩阵衰减，偏置不衰减。
+  matrix_weight_decay: 0.01
+  bias_weight_decay: 0.0
+  grad_clip: 1.0

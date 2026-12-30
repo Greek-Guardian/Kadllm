@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+build/
+dist/
+.DS_Store
+.env*
+*.pt
+*.pth
+*.safetensors
+results/
+models/
+*.zip
+
+# Publish only the four anonymized SCC replication tables.
+!/Synthetic-Corpus-Callosum/results/
+/Synthetic-Corpus-Callosum/results/*
+!/Synthetic-Corpus-Callosum/results/math.csv
+!/Synthetic-Corpus-Callosum/results/qwenlet-items.csv
+!/Synthetic-Corpus-Callosum/results/qwenlet.csv
+!/Synthetic-Corpus-Callosum/results/summary.csv

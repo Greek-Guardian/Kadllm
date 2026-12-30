@@ -1,0 +1,402 @@
+{
+  "27b-4b-kl-10000": {
+    "alignment": "direct-id",
+    "blocks": [
+      32,
+      16
+    ],
+    "dimensions": [
+      5120,
+      2560
+    ],
+    "pair": "27B-4B",
+    "recipe": "KL-10000",
+    "sha256": "5117b3eb0c07230669b30e1b77f1ef6c66ab2f8ced8e900350b2f1824f6795b4",
+    "source_sha256": "f5b3ffd7f2f7e415f2c839a8c71ff6c4cb12ca44f97d533cf2f6dcc27d8e050a"
+  },
+  "27b-gemma31b-kl-10000": {
+    "alignment": "causal-pieces",
+    "blocks": [
+      32,
+      30
+    ],
+    "dimensions": [
+      5120,
+      5376
+    ],
+    "pair": "27B-Gemma31B",
+    "recipe": "KL-10000",
+    "sha256": "4c6fe72698ba7d1c93472a972d078831ae18efb88a2802bc55edf92d2c24347c",
+    "source_sha256": "deb7438167236ed23d2089ff07bf5ee6dc49b23188a387e66fb9f758fabb6fa2"
+  },
+  "4b-27b-kl-10000": {
+    "alignment": "direct-id",
+    "blocks": [
+      16,
+      32
+    ],
+    "dimensions": [
+      2560,
+      5120
+    ],
+    "pair": "4B-27B",
+    "recipe": "KL-10000",
+    "sha256": "dde2f52909ef615322fc0ae6501ee1e52fadbdb17017485fc344f585890f3095",
+    "source_sha256": "4dfbcfe0897b6dc9522254d2d0ddd4f325e80d5a0844a4d3732141f51090c12d"
+  },
+  "4b-27b-kl-answer-11000": {
+    "alignment": "direct-id",
+    "blocks": [
+      16,
+      32
+    ],
+    "dimensions": [
+      2560,
+      5120
+    ],
+    "pair": "4B-27B",
+    "recipe": "KL-answer-11000",
+    "sha256": "5dd1bd530df09ea5adb9e0b338a9ea770af1d0c312b8ce3b61f1c3e8c92a7c68",
+    "source_sha256": "b8aea419140fdc4e1027ed017da693a69a56dc10db030ab3589dec73caf8c027"
+  },
+  "4b-27b-kl-prefix-11000": {
+    "alignment": "direct-id",
+    "blocks": [
+      16,
+      32
+    ],
+    "dimensions": [
+      2560,
+      5120
+    ],
+    "pair": "4B-27B",
+    "recipe": "KL-prefix-11000",
+    "sha256": "aab9968f2b9ea7810ddaf63c85dcfb217ac16642aee697891a52610e55b2973f",
+    "source_sha256": "952edd52246eaf0c9ab9ab5b63191226438e9257a690541e6aeda01b54b43f0b"
+  },
+  "gemma31b-27b-kl-10000": {
+    "alignment": "causal-pieces",
+    "blocks": [
+      30,
+      32
+    ],
+    "dimensions": [
+      5376,
+      5120
+    ],
+    "pair": "Gemma31B-27B",
+    "recipe": "KL-10000",
+    "sha256": "6a9d0dc686f4d02f3406905e0717ab1a5b80d88ddac6079b1ea0580d41b5a718",
+    "source_sha256": "0307244421095e24ddc0c0feb910f4a52450cad8783b74cc77136fb8e2c70a04"
+  },
+  "llama-smol-grpo512": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      18,
+      20
+    ],
+    "dimensions": [
+      3072,
+      2048
+    ],
+    "pair": "Llama-SmolLM3",
+    "recipe": "GRPO512",
+    "sha256": "d0deac0cb898b1644cb1513ee5e733101222e6824bc15a71a6a9f58902d4a6bf",
+    "source_sha256": "050d1662269a2c3cdbd5574c76480d356ccdf8042c0049d4a6d258832c37fd84"
+  },
+  "llawen-grpo": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "recipe": "GRPO",
+    "sha256": "ac76418031566acb2346e7c1e0a2d77abdfc6b27a9171158a4e9d72dc0a6e69a",
+    "source_sha256": "78e9a69c36f1c68da12692b41e49ec3ee1a662acc8663c9afe9f8946aabba2b0"
+  },
+  "llawen-grpo512": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "recipe": "GRPO512",
+    "sha256": "5888f04c0ee279cd1e1185854f9c611a64644554d53a0602b478479d75946b9c",
+    "source_sha256": "0e368903e5e31f27f1af1e11c308328b6c86442856e909c120be15d03d3bb266"
+  },
+  "llawen-kl": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "recipe": "KL",
+    "sha256": "36dd71359c5f8641b794996f1f73650ae24641c169cf4aa482351b199ca59921",
+    "source_sha256": "10fb063d645757827a858532ceaabf3f07651d8d039e6d08670c3a1dd8ce9dab"
+  },
+  "llawen-r1024": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "rank": 1024,
+    "recipe": "UV+b KL-5000",
+    "sha256": "e9901ed4c19b59f822141cacbc7b0d1eae44f32f74c06b8502f9661f4101ef92",
+    "source_sha256": "530d50fcad9a9024d3f70095aee5977c9d56a61e3cf2b65911f4d5f94d53e4c4"
+  },
+  "llawen-r128": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "rank": 128,
+    "recipe": "UV+b KL-5000",
+    "sha256": "a9332f343b93455233b44eab9f2d32c66a6f12a1cde6c6d513951c82d38db01e",
+    "source_sha256": "6ef8757ecbd5f835de4d05154d7582583a928522adc523e2a1f1fcb7a3602f2d"
+  },
+  "llawen-r256": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "rank": 256,
+    "recipe": "UV+b KL-5000",
+    "sha256": "4801eb0fff416a478d288c3d2247111f771c813b43d7a4d8f6743e28eac23c5d",
+    "source_sha256": "3d0f9db9d456c95ae219e91e16d33e23f6a9d91e247ac3a22841afcead8cccea"
+  },
+  "llawen-r32": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "rank": 32,
+    "recipe": "UV+b KL-5000",
+    "sha256": "75f9dc2428e9c4353c7b80d6b15fbceedb7e655da5a1ceb9cb2911c8c848a21a",
+    "source_sha256": "3f33622f92078f008c35db66f8e5f1b1c48234483cc2bfdbca69dd4a967293be"
+  },
+  "llawen-r512": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "rank": 512,
+    "recipe": "UV+b KL-5000",
+    "sha256": "570f0f29f39a3880bee23994dde5f7cad7cb67f4db7b30566dd8cab17e3ca697",
+    "source_sha256": "bab4a053fd757a54e30b6dbf813d8b744a0678c1c6e3351138b8021ff567fe71"
+  },
+  "llawen-r64": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      14,
+      8
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen",
+    "rank": 64,
+    "recipe": "UV+b KL-5000",
+    "sha256": "67bc0b44ed7e73a156e69e0ad377fc6484c5e740d54c8d3cdd47e99c2d239117",
+    "source_sha256": "202350021f6ccde550e5b7f4c520a1d826a5e3f8794d5433b127c5f2492858d2"
+  },
+  "llawen18-grpo512": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      18,
+      18
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen18",
+    "recipe": "GRPO512",
+    "sha256": "e71b375052daa0652b58fb868a8735d30b234e4bc8ca98e0380e3302e0860f35",
+    "source_sha256": "196f408bb927997c76f23631fe5ec8d364477d68e9641a9d0f4d1c36cd24580a"
+  },
+  "llawen18-kl-46400": {
+    "alignment": "causal-prefix",
+    "blocks": [
+      18,
+      18
+    ],
+    "dimensions": [
+      3072,
+      2560
+    ],
+    "pair": "Llawen18",
+    "recipe": "KL-continuation-46400",
+    "sha256": "dc28ba669dff265ba2c4c5ad380e536e43c137d653993d893b5b2a64a22258e2",
+    "source_sha256": "597f2598cda4493c512dcd6ef265ed1c955857232453e6120fc179a72be82a8c"
+  },
+  "miqwen-grpo512": {
+    "alignment": "shared-ordinary",
+    "blocks": [
+      26,
+      19
+    ],
+    "dimensions": [
+      4096,
+      2560
+    ],
+    "pair": "MiQwen",
+    "recipe": "GRPO512",
+    "sha256": "19728f1e5cd6ecac47bbf21154652501196a87168df5c2feab09cb4df4219e3c",
+    "source_sha256": "ab873074287b27b6d2c75da45a1ab430cdc0cd10c5f4242cd87584dded5f3271"
+  },
+  "qwenlet-grpo512": {
+    "alignment": "direct-id",
+    "blocks": [
+      4,
+      4
+    ],
+    "dimensions": [
+      4096,
+      2560
+    ],
+    "pair": "Qwenlet",
+    "recipe": "GRPO512",
+    "sha256": "29fdf7a0181206dac36b58520d119d5f18faf5b2344fd439332e46592e9b9ddc",
+    "source_sha256": "7843ddf10e5b47c4521ba75856a9fed49bbfd9273ec6277c101f91d7a9bace42"
+  },
+  "qwenlet-kl": {
+    "alignment": "direct-id",
+    "blocks": [
+      4,
+      4
+    ],
+    "dimensions": [
+      4096,
+      2560
+    ],
+    "pair": "Qwenlet",
+    "recipe": "KL",
+    "sha256": "c8963dfde5396ca5092450b0cfbfe3ba04268af174769cee6fbe318f4099bb64",
+    "source_sha256": "2a034348c1795d47c76741555cac6576665e7177a032efa674438fc3295ca8b0"
+  },
+  "qwenlet-r128": {
+    "alignment": "direct-id",
+    "blocks": [
+      4,
+      4
+    ],
+    "dimensions": [
+      4096,
+      2560
+    ],
+    "pair": "Qwenlet",
+    "rank": 128,
+    "recipe": "UV+b KL-10000",
+    "sha256": "e24dd40b8824b31eeba8eea22bfd130b3542b1e279bafdb630dea40e54f26312",
+    "source_sha256": "852fb9bcc5eb391e0ef2d1132bc2f7600cfd0785e2a857b7f0d547c10877d938"
+  },
+  "qwenlet-r16": {
+    "alignment": "direct-id",
+    "blocks": [
+      4,
+      4
+    ],
+    "dimensions": [
+      4096,
+      2560
+    ],
+    "pair": "Qwenlet",
+    "rank": 16,
+    "recipe": "UV+b KL-10000",
+    "sha256": "19e070d1c3bd877d0afea9a3f3a643bdae54f230746a03031604f36ac514a7d9",
+    "source_sha256": "56cff42093fe7f4e92b07d304b178d59c42d0f6d36c28f4373e331a0b7687554"
+  },
+  "qwenlet-r32": {
+    "alignment": "direct-id",
+    "blocks": [
+      4,
+      4
+    ],
+    "dimensions": [
+      4096,
+      2560
+    ],
+    "pair": "Qwenlet",
+    "rank": 32,
+    "recipe": "UV+b KL-10000",
+    "sha256": "3f5a064a25ade28953d6080849cfd9b72712773cc3c0d889f8317257ec06206b",
+    "source_sha256": "4a93713ecee6d53b258c26cff96c85b77dd8c33deebc38e26cf1588b01b080a5"
+  },
+  "qwenlet-r64": {
+    "alignment": "direct-id",
+    "blocks": [
+      4,
+      4
+    ],
+    "dimensions": [
+      4096,
+      2560
+    ],
+    "pair": "Qwenlet",
+    "rank": 64,
+    "recipe": "UV+b KL-10000",
+    "sha256": "26a9a690468597446d91a4158ab976b7fff0335e8ecb402ad2c609251de4f1d8",
+    "source_sha256": "7cfb0d2344a4a50359c742229e052fce8ed5fac119c9b85283db17f338c660d4"
+  },
+  "qwimo-grpo512": {
+    "alignment": "shared-ordinary",
+    "blocks": [
+      27,
+      19
+    ],
+    "dimensions": [
+      2560,
+      4096
+    ],
+    "pair": "Qwimo",
+    "recipe": "GRPO512",
+    "sha256": "2acd7e3eb64fa8ecba573ccbb5de26afc8d24b62f9d75a970992fe002b540e62",
+    "source_sha256": "f40937db5ea1450e3b276970cf8545eced612f5851bb82f319823a11247004e0"
+  }
+}

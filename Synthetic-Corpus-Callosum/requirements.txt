@@ -1,0 +1,11 @@
+# Install a CUDA-compatible PyTorch wheel separately if the environment omits it.
+torch>=2.6
+transformers==5.8.1
+accelerate
+numpy
+pyarrow
+PyYAML
+requests
+pyahocorasick
+safetensors
+math-verify

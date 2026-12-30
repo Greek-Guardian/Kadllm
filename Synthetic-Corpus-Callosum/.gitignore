@@ -1,0 +1,12 @@
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.jsonl
+*.parquet
+*.log
+*.tgz
+*.zip
+__pycache__/
+.venv/
+!/checkpoints/*.safetensors
