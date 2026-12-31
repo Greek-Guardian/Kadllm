@@ -41,10 +41,9 @@ torchrun --standalone --nproc-per-node=8 "$CODE/training/relay_single_pass_train
 
 CODE 为本子项目绝对路径。training/ 为第一阶段 10,000 步协议。profiles/continuation/ 包含续训阶段实际有差异的训练代码和配置；使用当前优化版时先复制 training/ 到独立代码目录，再以该 profile 的同名文件覆盖。其工作目录上一级需有第一阶段 single-pass-v1/ 以及 final-10000.pt。恢复时须核对优化器、调度器、语料游标和每卡 RNG。Mamba 准备入口为 mamba_grid_data.py、mamba_prepare_native.py，随后 mamba_train.py 独立搜索两个方向。Qwen Instruct 使用 train_instr.py；需要对应模型目录和真实消息格式数据。一次命令只启动用户选定的操作。
 
-## 可选的逐读者词元重分词
+## 新实验的因果对齐与历史接口
 
-论文实验与基线沿用 `Alignment.plan` 的因果前缀路径。训练和评测的
-`common_endpoints.py` 均提供以下显式备选接口，默认入口不调用它。
+新入口按[分词契约](inference.md)自动选择共享 ID 或逐读者词元因果切分，推理读取训练时绑定的模式。历史前缀重切实验保留 `Alignment.plan`。以下是旧 `common_endpoints.py` 中逐词元切分的显式接口。
 
 ```python
 alignment = Alignment(donor_tokenizer, reader_tokenizer)
