@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parent
-PORTABLE = {"data": "data", "train": "train", "infer": "inference"}
+PORTABLE = {"bind": "bind", "data": "data", "train": "train", "infer": "inference"}
 PROGRAMS = {
     "train-base": "training/relay_single_pass_train.py",
     "train-bidirectional": "training/relay_bidirectional_a800.py",
@@ -46,6 +46,7 @@ def main():
         sys.path.insert(0, str(ROOT))
         os.chdir(workdir)
         from importlib import import_module
+
         sys.argv = [opts.operation, *opts.arguments]
         return import_module("layer_relay." + PORTABLE[opts.operation]).main()
     script = ROOT / PROGRAMS[opts.operation]

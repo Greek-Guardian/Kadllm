@@ -11,9 +11,9 @@ from pathlib import Path
 
 import torch
 import torch.distributed as dist
-from transformers import AutoModelForCausalLM, AutoTokenizer, __version__ as hf_version
+from transformers import __version__ as hf_version
 
-from .alignment import Aligner
+from .alignment import load_aligner
 from .artifacts import binding, digest, load_bridge, make_bridge, save_bridge
 from .engine import FrozenPair, enable_strict
 
@@ -28,6 +28,17 @@ def rows(path, aligner, offset=0, objective="response"):
                     "Insufficient input windows. Supply more data or reduce steps"
                 )
             row = json.loads(line)
+            prepared = isinstance(row, dict) and set(row) == {
+                "reader",
+                "donor",
+                "ends",
+                "valid",
+            }
+            if prepared:
+                if not hasattr(aligner, "valid"):
+                    raise ValueError("A prepared plan requires a pinned tokenizer pair")
+                plan = row
+                row = {"ids": plan["reader"]}
             if not isinstance(row, dict) or set(row) - {"text", "ids", "boundary"}:
                 raise ValueError(
                     "Unsupported row fields. Use data local or a prepared plan adapter"
@@ -46,7 +57,26 @@ def rows(path, aligner, offset=0, objective="response"):
             if type(boundary) is not int or not 0 <= boundary < len(ids):
                 raise ValueError("Invalid last prompt index")
             positions = boundary + 1 if objective == "prefix" else len(ids)
+            if hasattr(aligner, "valid"):
+                valid = aligner.valid(ids, "boundary" in row)
+                if prepared and (
+                    plan["donor"] != donor
+                    or plan["ends"] != ends
+                    or plan["valid"] != list(valid)
+                ):
+                    raise ValueError(
+                        "Prepared plan differs from recomputed causal alignment"
+                    )
+                positions = tuple(i for i in valid if i < positions)
+                if not positions:
+                    raise ValueError("No supervised tokens")
+                if len(positions) == len(ids):
+                    positions = len(ids)
             yield (donor, ids, ends, positions), stream.tell()
+
+
+def count(positions):
+    return len(positions) if isinstance(positions, tuple) else positions
 
 
 def batches(samples, size):
@@ -115,20 +145,18 @@ def run(args, worker=0, world=1):
     if not math.isfinite(args.lr) or args.lr <= 0:
         raise ValueError("Invalid learning rate")
     paths = [args.donor, args.reader]
-    tokenizers = [AutoTokenizer.from_pretrained(p, use_fast=True) for p in paths]
-    aligner = Aligner(*tokenizers, mode=args.mode)
+    from .architectures import load_model
+
+    aligner = load_aligner(*paths, mode=args.mode)
     devices = [args.donor_device or args.device, args.device]
     models = [
-        AutoModelForCausalLM.from_pretrained(
+        load_model(
             p,
             dtype=getattr(torch, args.dtype),
             attn_implementation="sdpa",
             use_safetensors=True,
         )
-        .to(device)
-        .eval()
-        .requires_grad_(False)
-        for p, device in zip(paths, devices)
+        for p in paths
     ]
     meta = binding(*models, aligner)
     meta.update(donor_cut=args.donor_cut, reader_cut=args.reader_cut)
@@ -144,6 +172,9 @@ def run(args, worker=0, world=1):
         checkpoint_suffix=args.checkpoint_suffix,
     )
     del models
+    # Bind the complete snapshots on CPU. Keep multimodal towers and discarded
+    # donor blocks off the accelerator. The suffix shares the teacher's weights.
+    pair.to(args.device, args.donor_device)
     recipe = dict(
         **meta,
         ranks=ranks,
@@ -190,6 +221,7 @@ def run(args, worker=0, world=1):
     start = offset = 0
     if args.resume:
         ck = torch.load(latest, weights_only=True, map_location="cpu")
+        ck["recipe"].setdefault("alignment_profile", "generic")
         if ck["recipe"] != recipe or len(ck["states"]) != len(bridges):
             raise ValueError(
                 "Resume requires the original recipe, backbones and input bytes"
@@ -220,14 +252,14 @@ def run(args, worker=0, world=1):
     for step in range(start + 1, args.steps + 1):
         records = list(islice(stream, args.batch * world))
         offset = records[-1][1]
-        total = sum(row[3] for row, _ in records)
+        total = sum(count(row[3]) for row, _ in records)
         local = [row for row, _ in records[worker::world]]
         opt.zero_grad(set_to_none=True)
         losses = torch.zeros(
             len(bridges), dtype=torch.float64, device=pair.reader_device
         )
         for j, (positions, batch) in enumerate(batches(local, args.microbatch)):
-            scale = positions * len(batch[1]) / total
+            scale = count(positions) * len(batch[1]) / total
             if args.autotune and step == 1 and j == 0:
                 verdict = pair.autotune(
                     *batch,

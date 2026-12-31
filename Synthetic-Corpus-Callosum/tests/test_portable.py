@@ -68,6 +68,10 @@ class PortableTest(unittest.TestCase):
                     train.main()
 
             fit("split", 1)
+            latest = base / "split" / "latest.pt"
+            legacy = torch.load(latest, weights_only=True)
+            self.assertEqual(legacy["recipe"].pop("alignment_profile"), "generic")
+            torch.save(legacy, latest)
             fit("split", 2, "--resume")
             fit("joint", 2)
             for rank in ("full", 4, 8):

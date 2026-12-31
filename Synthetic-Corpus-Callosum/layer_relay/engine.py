@@ -1,15 +1,14 @@
 """Frozen dense decoders, shared KL supervision and bounded-memory head gradients."""
 
-from copy import copy
 from math import isfinite
 import os
 from statistics import median
 import time
 
 import torch
-from torch import nn
 from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
+from .architectures import core as _core, segment as _segment, output_head
 
 
 def enable_strict():
@@ -19,39 +18,6 @@ def enable_strict():
     torch.set_float32_matmul_precision("highest")
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.allow_tf32 = False
-
-
-def _core(model, cut):
-    base = getattr(model, "model", model)
-    if base.config.model_type not in {"llama", "qwen3"}:
-        raise ValueError("Expected a Llama or Qwen3 decoder")
-    kinds = getattr(base.config, "layer_types", None)
-    if getattr(base.config, "use_sliding_window", False) or (
-        kinds and any(k != "full_attention" for k in kinds)
-    ):
-        raise ValueError(
-            "Use the architecture-specific adapter for sliding or hybrid attention"
-        )
-    if not 0 < cut < len(base.layers):
-        raise ValueError("Cut must count completed blocks strictly inside the model")
-    if len({p.device for p in model.parameters()}) != 1:
-        raise ValueError("Place each backbone on a single device")
-    return base
-
-
-def _segment(base, start, end):
-    # Preserve each HF decoder's attention masks, RoPE and native forward path.
-    # Share frozen tensors but leave the teacher's module registry untouched.
-    part = copy(base)
-    part._modules = base._modules.copy()
-    part.config = copy(base.config)
-    part.layers = base.layers[start:end]
-    part.config.num_hidden_layers = len(part.layers)
-    if getattr(base.config, "layer_types", None) is not None:
-        part.config.layer_types = base.config.layer_types[start:end]
-    if start == 0:
-        part.norm = nn.Identity()
-    return part
 
 
 def _tile(head, h, teacher, chunk, gain, total):
@@ -145,19 +111,36 @@ class FrozenPair:
         self, donor, reader, donor_cut, reader_cut, *, checkpoint_suffix=False
     ):
         a, b = _core(donor, donor_cut), _core(reader, reader_cut)
-        if not isinstance(getattr(reader, "lm_head", None), nn.Linear):
-            raise ValueError("Expected a reader with a linear lm_head")
         donor.requires_grad_(False).eval()
         reader.requires_grad_(False).eval()
         self.prefix = _segment(a, 0, donor_cut)
         self.suffix = _segment(b, reader_cut, None)
         self.teacher = b
-        self.head = reader.lm_head
+        self.head = output_head(reader)
         self.checkpoint_suffix = checkpoint_suffix
         self.donor_device = a.embed_tokens.weight.device
         self.reader_device = b.embed_tokens.weight.device
         self._tuned = {}
         self._graphs = {}
+
+    def to(self, device, donor_device=None):
+        """Place only the active prefix, text teacher and head on accelerators."""
+        destination = torch.device(device)
+        source = torch.device(donor_device or device)
+        if (
+            source != destination
+            and self.prefix.embed_tokens is self.teacher.embed_tokens
+        ):
+            raise ValueError("A shared backbone must stay on the same device")
+        self._graphs.clear()
+        self._tuned.clear()
+        self.prefix.to(source)
+        self.teacher.to(destination)
+        self.suffix.to(destination)
+        self.head.to(destination)
+        self.donor_device = self.prefix.embed_tokens.weight.device
+        self.reader_device = self.head.weight.device
+        return self
 
     @torch.no_grad()
     def _prepare(self, donor_ids, reader_ids, ends):
@@ -215,8 +198,19 @@ class FrozenPair:
             for p in bridge.parameters()
         ):
             raise ValueError("Bridge parameters must be FP32 on the reader device")
-        if positions is not None and not 0 < positions <= reader_ids.size(1):
+        if isinstance(positions, tuple):
+            if (
+                not positions
+                or any(type(i) is not int for i in positions)
+                or tuple(sorted(set(positions))) != positions
+                or not 0 <= positions[0] <= positions[-1] < reader_ids.size(1)
+            ):
+                raise ValueError("Invalid supervised indices")
+            selected = positions
+        elif positions is not None and not 0 < positions <= reader_ids.size(1):
             raise ValueError("Invalid KL prefix length")
+        else:
+            selected = slice(None, positions)
         aligned, target = self._prepare(donor_ids, reader_ids, ends)
         losses = []
         for bridge in bridges:
@@ -232,8 +226,8 @@ class FrozenPair:
             losses.append(
                 _chunked_backward(
                     self.head,
-                    student[:, :positions],
-                    target[:, :positions],
+                    student[:, selected, :],
+                    target[:, selected, :],
                     chunk_size,
                     projection,
                     scale,
@@ -352,9 +346,13 @@ class FrozenPair:
                     "Reference gradients must be present and finite"
                 )
             reference = [p.grad.clone() for p in params]
+            active_rows = reader_ids.numel()
+            if positions is not None:
+                n = len(positions) if isinstance(positions, tuple) else positions
+                active_rows = reader_ids.size(0) * n
             for size in dict.fromkeys((chunk_size, *candidates)):
                 if size != chunk_size and (
-                    size < chunk_size or size % chunk_size or size > reader_ids.numel()
+                    size < chunk_size or size % chunk_size or size > active_rows
                 ):
                     continue
                 try:
@@ -371,7 +369,7 @@ class FrozenPair:
                     best = size
             if cuda_graph:
                 graph_status = "ineligible"
-                if self.reader_device.type == "cuda" and reader_ids.numel() >= best:
+                if self.reader_device.type == "cuda" and active_rows >= best:
                     try:
                         graph = _HeadGraph(self.head, chunk_size, best)
                     except RuntimeError:

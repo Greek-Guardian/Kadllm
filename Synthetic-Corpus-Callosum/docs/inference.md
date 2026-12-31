@@ -2,8 +2,7 @@
 
 Run these commands from `Synthetic-Corpus-Callosum/`. Use a bridge exported by
 the portable trainer and the **same** two frozen model snapshots, tokenizer files
-and precision. This adapter supports full-attention Hugging Face Llama and Qwen3
-causal LMs with safetensors weights. The default device is CPU, the default dtype
+and precision. See [supported architectures](special.md) for hybrid and rolling-cache decoders. The default device is CPU, the default dtype
 is float32. Both models load on CPU for fingerprint checks before the active
 segments move to the requested device. Do not load untrusted custom code.
 
@@ -17,7 +16,7 @@ python -m layer_relay.inference --donor ./donor --reader ./reader \
 ```
 
 Use `--dtype bfloat16` only for a bridge bound to BF16 backbones. Prompts are
-literal text without automatic BOS, EOS or chat templating. For chat, first
+literal text without chat templating. Pinned Gemma and Muse reader profiles add an initial BOS if absent. For chat, first
 render the reader's template with the same settings used for training. Output is
 one JSON object per prompt. `tokens` contains completion IDs excluding terminal
 EOS. The trace records the actual greedy ID including EOS, both cache lengths,
@@ -37,8 +36,7 @@ separate development examples before scoring a benchmark.
 
 At inference, `--mode auto` reads the bound mode. An override must match the
 artifact. A cut counts completed blocks, before the donor's final normalization.
-Use the original experiment adapter for historical weights without portable
-metadata or for architectures with hybrid or sliding-window attention.
+Use `relay.py bind` for supported historical weights. The table below describes generic modes. The [paper profiles](special.md) take precedence for verified pairs.
 
 | Mode | Training and generation contract |
 | --- | --- |

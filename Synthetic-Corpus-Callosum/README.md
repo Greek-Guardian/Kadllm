@@ -2,7 +2,7 @@
 
 [Paper on arXiv](https://arxiv.org/abs/2612.47086) · [Download Qwenlet rank 64 (1.64 MiB)](https://media.githubusercontent.com/media/Greek-Guardian/Kadllm/main/Synthetic-Corpus-Callosum/checkpoints/qwenlet-r64.safetensors) · [All checkpoints](checkpoints/) · [中文说明](README.zh-CN.md)
 
-For new runs start with the [portable trainer and decoder](docs/portable.md) and [data reconstruction](data/README.md). Use `relay.py data`, `train`, and `infer` for dense Llama and Qwen3. Named historical jobs retain their original alignment and checkpoint formats.
+For new runs start with the [portable trainer and decoder](docs/portable.md) and [data reconstruction](data/README.md). Use `relay.py data`, `train`, and `infer` for Llama, Qwen2.5, Qwen3, Qwen3.5/3.8, Gemma 4 and Muse text decoders. See [large-model profiles and checkpoint binding](docs/special.md). Named historical jobs retain their original alignment and checkpoint formats.
 
 Synthetic Corpus Callosum (SCC) grew out of our work on [Kadllm](../README.md). It is a standalone research project. A frozen donor runs the first part of a transformer, a learned affine map translates its residual stream, and a frozen reader finishes the forward pass. The reader's chosen token feeds the next step. Neither backbone needs a weight update.
 

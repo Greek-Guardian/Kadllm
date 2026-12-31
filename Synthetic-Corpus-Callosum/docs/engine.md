@@ -1,10 +1,9 @@
 # Shared frozen forwards for affine KL distillation
 
 Use `python -m layer_relay.train --help` from the subproject root. The engine
-supports dense Hugging Face Llama and Qwen3 decoders with a linear reader
-head. It keeps native attention masks and rotary embeddings. Other model
-families, special logit scaling, quantized heads and sharded backbones
-require separate model-specific validation.
+supports the [text decoder adapters](special.md), including the native
+output scaling and soft caps. Quantized heads and sharded individual
+backbones require separate validation.
 
 Cuts count completed blocks. For example, 4→4 takes the donor residual after
 block 4 and starts the reader at block 5. The alignment supplies one **zero-based,

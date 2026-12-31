@@ -3,42 +3,39 @@
 from __future__ import annotations
 
 import argparse
-import copy
+import inspect
 import json
 import time
 
 import torch
-from torch import nn
+from .architectures import output_head, load_model
 
-from .alignment import Aligner, MODES
+from .alignment import MODES
 from .artifacts import reader_eos_ids
 from .engine import _core, _segment, enable_strict
 
 
-def _clone(module):
-    """Share immutable parameters, never change the caller's module tree or layer indices."""
-    new = copy.copy(module)
-    new._modules = module._modules.copy()
-    return new
-
-
 def _side(lm, cut, donor):
     base = _core(lm, cut)
-    kinds = getattr(base.config, "layer_types", None)
-    if getattr(base.config, "use_sliding_window", False) or (
-        kinds and any(k != "full_attention" for k in kinds)
-    ):
-        raise ValueError("Only full-attention layers support this cache adapter")
-    backbone = _segment(base, 0, cut) if donor else _segment(base, cut, None)
-    selected = backbone.layers
-    backbone.layers = nn.ModuleList()
-    for i, original in enumerate(selected):
-        layer = _clone(original)
-        layer.self_attn = _clone(original.self_attn)
-        layer.self_attn.config = backbone.config
-        layer.self_attn.layer_idx = i
-        backbone.layers.append(layer)
-    return backbone
+    side = _segment(base, 0, cut) if donor else _segment(base, cut, None)
+    kinds = getattr(side.config, "layer_types", None) or ()
+    if kinds and all(k == "linear_attention" for k in kinds):
+        raise ValueError(
+            "A hybrid cache segment requires an attention layer for the position clock"
+        )
+    return side
+
+
+def _past(output):
+    return output.cache if hasattr(output, "cache") else output.past_key_values
+
+
+def _cache_arg(module):
+    return (
+        "cache"
+        if "cache" in inspect.signature(module.forward).parameters
+        else "past_key_values"
+    )
 
 
 class RelayDecoder:
@@ -49,36 +46,54 @@ class RelayDecoder:
             raise ValueError("Call eval() on both frozen backbones before decoding")
         self.a = _side(donor, donor_cut, True)
         self.b = _side(reader, reader_cut, False)
-        self.head = reader.lm_head
+        self.head = output_head(reader)
         self.bridge = bridge
         self.aligner = aligner
-        self.device = self.a.embed_tokens.weight.device
-        if (
-            self.device != self.head.weight.device
-            or next(bridge.parameters()).device != self.device
+        self.device = self.head.weight.device
+        self._a_cache, self._b_cache = _cache_arg(self.a), _cache_arg(self.b)
+        if aligner.mode == "causal_prefix" and any(
+            k != "full_attention"
+            for k in (getattr(self.a.config, "layer_types", None) or ())
         ):
             raise ValueError(
-                "The inference adapter requires both models and the bridge on one device"
+                "Hybrid and rolling caches cannot roll back an arbitrary prefix"
             )
+        if next(bridge.parameters()).device != self.device:
+            raise ValueError("Place the bridge with the reader")
         self.eos = set(reader_eos_ids(reader, aligner))
+
+    def to(self, device, donor_device=None):
+        if (
+            torch.device(donor_device or device) != torch.device(device)
+            and self.a.embed_tokens is self.b.embed_tokens
+        ):
+            raise ValueError("A shared backbone must stay on the same device")
+        self.a.to(donor_device or device)
+        self.b.to(device)
+        self.head.to(device)
+        self.bridge.to(device)
+        self.device = self.head.weight.device
+        return self
 
     def _lower(self, ids, past=None, cache=True):
         return self.a(
-            input_ids=torch.tensor([ids], device=self.device),
-            past_key_values=past,
+            input_ids=torch.tensor([ids], device=self.a.embed_tokens.weight.device),
+            **{self._a_cache: past},
             use_cache=cache,
             return_dict=True,
         )
 
     def _upper(self, states, past=None, cache=True):
-        z = self.bridge(states.float()).to(self.head.weight.dtype)
+        z = self.bridge(states.to(self.head.weight.device, dtype=torch.float32)).to(
+            self.head.weight.dtype
+        )
         o = self.b(
-            inputs_embeds=z, past_key_values=past, use_cache=cache, return_dict=True
+            inputs_embeds=z, **{self._b_cache: past}, use_cache=cache, return_dict=True
         )
         logits = self.head(o.last_hidden_state[:, -1]).float()[0]
         if not torch.isfinite(logits).all():
             raise FloatingPointError("Non-finite relay logits")
-        return logits, o.past_key_values
+        return logits, _past(o)
 
     def _cold(self, ids):
         # Retokenized history may branch: evaluate each reader endpoint independently.
@@ -107,9 +122,10 @@ class RelayDecoder:
         if common == len(new):
             raise ValueError("Reader token did not advance the aligned donor prefix")
         if common < len(history):
-            past.crop(common)
+            # Negative offsets work with both absolute and removal-based cache APIs.
+            past.crop(common - len(history))
         o = self._lower(new[common:], past)
-        return new, o.past_key_values, o.last_hidden_state[:, -1:], common
+        return new, _past(o), o.last_hidden_state[:, -1:], common
 
     @torch.inference_mode()
     def generate(self, prompt, max_new_tokens=64, check_cache=True):
@@ -135,10 +151,14 @@ class RelayDecoder:
                     states.append(hidden)
                 h = torch.cat(states, dim=1)
             else:
-                new, ends = self.aligner.plan(ids[consumed:])
+                if consumed:
+                    new = self.aligner.piece(ids[-1])
+                    ends = [len(new) - 1]
+                else:
+                    new, ends = self.aligner.plan(ids)
                 o = self._lower(new, donor_kv)
                 h = o.last_hidden_state[:, ends]
-                donor_kv = o.past_key_values
+                donor_kv = _past(o)
                 history.extend(new)
                 rollback = 0
             logits, reader_kv = self._upper(h, reader_kv)
@@ -250,7 +270,7 @@ def evaluate(decoder, path, max_new_tokens):
 
 
 def main():
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from .alignment import load_aligner
     from .artifacts import bridge_metadata, load_bridge
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -259,6 +279,7 @@ def main():
     parser.add_argument("--bridge", required=True)
     parser.add_argument("--mode", choices=MODES, default="auto")
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--donor-device")
     parser.add_argument("--dtype", choices=("float32", "bfloat16"), default="float32")
     parser.add_argument("--max-new-tokens", type=int, default=64)
     prompts = parser.add_mutually_exclusive_group(required=True)
@@ -270,17 +291,13 @@ def main():
         parser.error("--max-new-tokens must be positive")
     mode = bridge_metadata(args.bridge)["mode"] if args.mode == "auto" else args.mode
     names = (args.donor, args.reader)
-    al = Aligner(
-        *(AutoTokenizer.from_pretrained(n, trust_remote_code=False) for n in names),
-        mode=mode,
-    )
+    al = load_aligner(*names, mode=mode)
     enable_strict()
     a, b = (
-        AutoModelForCausalLM.from_pretrained(
+        load_model(
             n,
             dtype=getattr(torch, args.dtype),
             attn_implementation="sdpa",
-            trust_remote_code=False,
             use_safetensors=True,
         ).eval()
         for n in names
@@ -288,11 +305,7 @@ def main():
     bridge, meta = load_bridge(args.bridge, a, b, al)
     decoder = RelayDecoder(a, b, bridge, al, meta["donor_cut"], meta["reader_cut"])
     # Only move the active decoder blocks to the accelerator.
-    decoder.a.to(args.device)
-    decoder.b.to(args.device)
-    decoder.head.to(args.device)
-    decoder.bridge.to(args.device)
-    decoder.device = decoder.head.weight.device
+    decoder.to(args.device, args.donor_device)
     del a, b
     if args.input is not None:
         for row in evaluate(decoder, args.input, args.max_new_tokens):

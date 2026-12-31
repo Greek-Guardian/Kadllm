@@ -223,3 +223,88 @@ class Aligner:
                 ids.extend(self.piece(token))
             ends.append(len(ids) - 1)
         return ids, ends
+
+
+class _PaperAlignment(Aligner):
+    """Reproduce the published plans, including stream BOS and loss exclusions."""
+
+    def __init__(self, donor, reader, names, mode):
+        from .data import Codec, Pieces
+        from transformers import PreTrainedTokenizerFast
+
+        paths = (donor, reader)
+        self.profile = "-".join(("paper-v1", *names))
+        self.mode = (
+            "shared_ids" if set(names) == {"qwen4", "qwen27"} else "causal_pieces"
+        )
+        if mode not in ("auto", self.mode):
+            raise ValueError("Mode conflicts with the verified tokenizer pair")
+        a, b = (Codec(p, muse=n == "muse") for p, n in zip(paths, names))
+        self.pieces = Pieces(a, b)
+        self.donor, self.reader = [
+            PreTrainedTokenizerFast(
+                tokenizer_object=c.t,
+                eos_token=c.t.id_to_token(c.eos),
+                bos_token=c.t.id_to_token(c.bos) if c.bos is not None else None,
+            )
+            for c in (a, b)
+        ]
+        self.reader_ids = set(b.t.get_vocab().values())
+        if self.mode == "shared_ids":
+            # These two revisions differ in added tokens. Only common IDs can cross.
+            av = a.t.get_vocab()
+            self.reader_ids = {i for s, i in b.t.get_vocab().items() if av.get(s) == i}
+        self.bos = b.bos
+
+    def encode(self, text):
+        ids = super().encode(text)
+        if self.bos is not None and ids[:1] != [self.bos]:
+            ids.insert(0, self.bos)
+        return ids
+
+    def plan(self, reader_ids):
+        self._check(reader_ids)
+        if self.mode == "shared_ids":
+            return list(reader_ids), list(range(len(reader_ids)))
+        donor, ends, _ = self.pieces.plan(reader_ids)
+        return donor, ends
+
+    def valid(self, ids, trajectory=False):
+        if self.mode == "shared_ids":
+            return tuple(i for i, t in enumerate(ids) if trajectory or t < 248044)
+        return tuple(i for i, t in enumerate(ids) if t not in self.pieces.b.special)
+
+    def piece(self, token):
+        self._check([token])
+        if self.mode == "shared_ids":
+            return [token]
+        return list(self.pieces.part(token))
+
+
+def load_aligner(donor_path, reader_path, mode="auto"):
+    """Select a paper contract by exact local tokenizer bytes, never directory name."""
+    import hashlib
+    from pathlib import Path
+    from transformers import AutoTokenizer
+    from .data import manifest
+
+    known = {v: k for k, v in manifest("six_sources")["tokenizers"].items()}
+    known["c9dbee66967b58f31a7c27f723c3760da3526ccd0427578e8905b0abb0031c4d"] = "muse"
+    paths = (donor_path, reader_path)
+    names = []
+    for path in paths:
+        tok = Path(path) / "tokenizer.json"
+        names.append(
+            known.get(hashlib.sha256(tok.read_bytes()).hexdigest())
+            if tok.is_file()
+            else None
+        )
+    if set(names) in ({"qwen4", "qwen27"}, {"gemma", "qwen27"}, {"muse", "gemma"}):
+        return _PaperAlignment(*paths, names, mode)
+    return Aligner(
+        *(
+            AutoTokenizer.from_pretrained(p, use_fast=True, trust_remote_code=False)
+            for p in paths
+        ),
+        mode=mode,
+    )

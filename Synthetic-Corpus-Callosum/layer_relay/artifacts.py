@@ -8,6 +8,7 @@ import tempfile
 
 import torch
 from torch import nn
+from .architectures import text_config
 from safetensors import safe_open
 from safetensors.torch import load_file, save_file
 
@@ -62,7 +63,8 @@ def binding(donor, reader, aligner):
         reader_eos_ids=reader_eos_ids(reader, aligner),
         donor_hash=fingerprint(donor, aligner.donor),
         reader_hash=fingerprint(reader, aligner.reader),
-        dimensions=[donor.config.hidden_size, reader.config.hidden_size],
+        dimensions=[text_config(donor).hidden_size, text_config(reader).hidden_size],
+        alignment_profile=getattr(aligner, "profile", "generic"),
         add_special_tokens=False,
     )
 
@@ -105,6 +107,7 @@ def bridge_metadata(path):
 
 def load_bridge(path, donor, reader, aligner):
     meta = bridge_metadata(path)
+    meta.setdefault("alignment_profile", "generic")
     expected = binding(donor, reader, aligner)
     for k, v in expected.items():
         # Python equality would accept true and 1.0 as the token ID 1.
@@ -112,9 +115,15 @@ def load_bridge(path, donor, reader, aligner):
             raise ValueError(f"Checkpoint mismatch: {k}")
     for role, model in (("donor", donor), ("reader", reader)):
         cut = meta[role + "_cut"]
-        if type(cut) is not int or not 1 <= cut < model.config.num_hidden_layers:
+        if type(cut) is not int or not 1 <= cut < text_config(model).num_hidden_layers:
             raise ValueError("Invalid cut")
     bridge = make_bridge(*expected["dimensions"], meta["rank"])
+    if meta.get("separate_bias", False):
+        if meta["rank"] is None:
+            raise ValueError("Separate bias requires a factorized map")
+        from .bind import SeparateBias
+
+        bridge = SeparateBias(*bridge)
     state = load_file(str(path))
     if not all(
         t.dtype == torch.float32 and torch.isfinite(t).all() for t in state.values()

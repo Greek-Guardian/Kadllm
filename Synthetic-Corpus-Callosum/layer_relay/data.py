@@ -160,7 +160,7 @@ def inverse():
 
 
 class Codec:
-    def __init__(self, path):
+    def __init__(self, path, *, muse=False):
         from tokenizers import Tokenizer
 
         p = Path(path) / "tokenizer.json"
@@ -172,6 +172,14 @@ class Codec:
         }
         self.bos = 2 if self.gemma else None
         self.eos = 1 if self.gemma else self.t.token_to_id("<|endoftext|>")
+        if muse:
+            self.bos, self.eos = 200000, 200001
+            if (
+                self.gemma
+                or self.bos not in self.special
+                or self.eos not in self.special
+            ):
+                raise ValueError("Muse special tokens changed")
         inv = inverse()
         if self.gemma:
             self.byte = [self.t.token_to_id("<0x%02X>" % i) for i in range(256)]
