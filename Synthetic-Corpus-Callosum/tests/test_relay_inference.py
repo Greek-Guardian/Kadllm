@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -90,6 +91,15 @@ class InferenceTests(unittest.TestCase):
             dec.generate("cat", 2)
             self.assertEqual(first["tokens"], dec.generate("ab", 3)["tokens"])
             self.assertLessEqual(max(t["logp_error"] for t in first["trace"]), 0.08)
+
+    def test_eight_token_boundary(self):
+        lm = tiny(self.reader)
+        al = Aligner(self.reader, self.reader)
+        decoder = RelayDecoder(lm, lm, self.bridge, al, 1, 1)
+        decoder.eos = set()
+        result = decoder.generate("ab", 10, boundary=re.compile(".*"))
+        self.assertEqual(len(result["tokens"]), 8)
+        self.assertEqual(result["stop"], "boundary")
 
     def test_causal_pieces_and_prefix_rollback(self):
         a, b = tiny(self.donor), tiny(self.reader, True)

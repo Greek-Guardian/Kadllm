@@ -32,6 +32,8 @@ python bridges.py verify qwenlet-r64
 
 The [direct download](https://media.githubusercontent.com/media/Greek-Guardian/Kadllm/main/Synthetic-Corpus-Callosum/checkpoints/qwenlet-r64.safetensors) also works if saved as `checkpoints/qwenlet-r64.safetensors`. Verify the **export** SHA-256 against `26a9a690468597446d91a4158ab976b7fff0335e8ecb402ad2c609251de4f1d8`. The **training** checkpoint starts with `7cfb0d2344a4`. These files have different containers.
 
+**Which GSM8K protocol?** The Qwenlet rank-64 row below uses four worked examples and up to 512 new tokens. The [Gemma 31B → Qwen 27B rank study](docs/special.md#rank-evaluation) uses two different examples, the first 256 unique questions and a 256-token cap. Keep each full-rank denominator with its own protocol.
+
 ### Reproduce Table 4 on GSM8K
 
 After fetching the bridge, run the following from this directory on a CUDA device.

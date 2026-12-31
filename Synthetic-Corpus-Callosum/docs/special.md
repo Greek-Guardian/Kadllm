@@ -122,3 +122,51 @@ full rank and rank 64 with graph replay took 1.180 s on the same hardware
 Projection tiles of 64 and 128 failed the strict comparison on this input.
 The tuner used 32. Repeat calibration for each stack and input shape.
 This timing excludes optimizer steps and checkpoint I/O.
+
+## Rank evaluation
+
+The Gemma 31B → Qwen 27B mid-layer sweep uses a shorter prompt than
+the Qwenlet rank-64 example. After binding a bridge as above, run
+
+```sh
+python rank_eval.py --bridge gemma-full.safetensors \
+  --donor "$GEMMA31" --reader "$QWEN27" --donor-device cuda:0 --device cuda:1 \
+  --task gsm8k --output gemma-full.jsonl
+```
+
+Add `--limit 16` for a short check or `--data ./gsm8k` to read the
+checksum-verified original test.jsonl offline. The public full-rank bridge
+is available via Git LFS. Rank 64 and 256 require the corresponding trained
+local artifacts. For the factorized bridges this evaluator uses two FP32
+linear calls with bias in the second call, matching the rank study.
+The portable runner places each side on one device. The original run
+split each side across two devices. Always compare actual outputs when
+changing kernels or hardware.
+
+| Task | Distinct items in source order | Examples | Max new tokens | Score |
+| --- | ---: | ---: | ---: | --- |
+| GSM8K | 256 questions | 2 | 256 | Numeric answer on a marked line |
+| SQuAD | 256 passages | 3 | 64 | First-line normalized exact match |
+| MATH-500 | 256 problems | 2 | 384 | Math-Verify equivalence |
+
+Use plain text, no chat wrapping, no added reader BOS, and greedy decoding.
+Each request has fresh donor and reader caches. The runner requires
+greedy agreement and absolute log-probability error below 0.08 nat on
+eight prompts for up to eight steps. The historical Gemma check used
+two reading and two arithmetic prompts for four steps. EOS stops immediately.
+Every eight tokens check for a completed Answer line or the next task
+delimiter, or a newline for reading. GSM8K scoring takes the last Answer
+line before the next question, falling back to a four-hash line. A trailing
+unit or percent sign is allowed. Reject arithmetic expressions and unmarked
+numbers. Unparsed answers count as errors.
+
+For SQuAD or MATH-500, pass the corresponding task name and supply an
+ordered JSONL file with `question` and `gold`. SQuAD additionally needs
+`context` and a list of acceptable answers in `gold`. MATH-500 needs a
+reference expression and math-verify installed. Keep symbolic and strict
+string scores separate.
+
+The archived GSM8K accuracy is 229/256 for full rank, 90/256 for rank 64
+and 201/256 for rank 256. The ordered prompt list encoded with
+`json.dumps(prompts, ensure_ascii=False).encode()` has SHA-256
+`e8bc2534a16174e3d33047656e1463c888a92e4595d16e5974059595d6d10c57`.

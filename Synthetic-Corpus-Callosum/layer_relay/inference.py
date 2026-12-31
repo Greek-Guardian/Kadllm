@@ -128,7 +128,7 @@ class RelayDecoder:
         return new, _past(o), o.last_hidden_state[:, -1:], common
 
     @torch.inference_mode()
-    def generate(self, prompt, max_new_tokens=64, check_cache=True):
+    def generate(self, prompt, max_new_tokens=64, check_cache=True, *, boundary=None):
         ids = self.aligner.encode(prompt) if isinstance(prompt, str) else list(prompt)
         if not ids or max_new_tokens < 1:
             raise ValueError("Use a nonempty prefill and a positive generation budget")
@@ -196,6 +196,12 @@ class RelayDecoder:
             if token not in self.aligner.reader_ids:
                 raise ValueError("The reader sampled an unmapped vocabulary row")
             generated.append(token)
+            if boundary is not None and len(generated) % 8 == 0:
+                if boundary.search(
+                    self.aligner.reader.decode(generated, skip_special_tokens=True)
+                ):
+                    stop = "boundary"
+                    break
             ids.append(token)
         return dict(
             text=self.aligner.reader.decode(generated, skip_special_tokens=False),

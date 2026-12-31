@@ -35,6 +35,8 @@ python qwenlet.py --bridge qwenlet-r64 --smoke-test --max-new-tokens 24
 
 也可以直接下载上方文件放入 checkpoints/。首次运行自动读取两个指定版本的底座。离线时可加 `--models /path/to/models`，目录内放 Qwen3-8B-Base 和 Qwen3-4B-Base。模型使用共享词元 ID，双端分别维护增量缓存。自检逐题对照前 8 步或提前结束前的全部步骤，检查首选词和对应 logp。自定义问题可以替换 `--smoke-test` 为 `--check-cache 'Once upon a time'`。
 
+**如何选择 GSM8K 协议？** 下方 Qwenlet r64 使用四示例、512 词元；[Gemma 31B → Qwen 27B 秩实验](docs/special.md#rank-evaluation)使用苹果和铅笔两个示例、前 256 道去重题、256 词元。请在同一协议内计算相对全秩保留率。
+
 ### 在 GPU 上复现表 4 的 GSM8K
 
 下载桥后，在本目录运行以下命令。
