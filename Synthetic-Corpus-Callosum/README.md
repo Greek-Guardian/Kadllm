@@ -32,6 +32,30 @@ python bridges.py verify qwenlet-r64
 
 The [direct download](https://media.githubusercontent.com/media/Greek-Guardian/Kadllm/main/Synthetic-Corpus-Callosum/checkpoints/qwenlet-r64.safetensors) also works if saved as `checkpoints/qwenlet-r64.safetensors`. Verify the **export** SHA-256 against `26a9a690468597446d91a4158ab976b7fff0335e8ecb402ad2c609251de4f1d8`. The **training** checkpoint starts with `7cfb0d2344a4`. These files have different containers.
 
+### Reproduce Table 4 on GSM8K
+
+After fetching the bridge, run the following from this directory on a CUDA device.
+
+```bash
+python gsm8k.py --output predictions.jsonl
+python analysis/check_gsm8k.py predictions.jsonl
+```
+
+The script verifies the public GSM8K train and test files, builds four worked
+examples from training rows 0, 5, 11 and 19, and evaluates 256 distinct test
+questions (eligible offsets 64–319). It checks incremental decoding against
+cold replay on eight separate prompts first. Greedy decoding stops at EOS,
+the next question, a completed answer line or 512 tokens. The last marked
+number before the next question is scored. Missing answers count as errors.
+
+For offline runs add `--models ./models --data ./gsm8k` with the two base
+model directories described below and the original [train and test JSONL
+files](https://github.com/openai/grade-school-math/tree/master/grade_school_math/data).
+Use a new output filename. The final console line reports accuracy as a fraction.
+The reference is **147/256**. Hardware, batch layout and library versions can
+change greedy decisions. The older 256-token hash-marker audit in
+`experiments/rank64` used a different protocol.
+
 ### Generate or use the bridge alone
 
 ```bash

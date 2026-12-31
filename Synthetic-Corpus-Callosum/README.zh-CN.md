@@ -35,6 +35,19 @@ python qwenlet.py --bridge qwenlet-r64 --smoke-test --max-new-tokens 24
 
 也可以直接下载上方文件放入 checkpoints/。首次运行自动读取两个指定版本的底座。离线时可加 `--models /path/to/models`，目录内放 Qwen3-8B-Base 和 Qwen3-4B-Base。模型使用共享词元 ID，双端分别维护增量缓存。自检逐题对照前 8 步或提前结束前的全部步骤，检查首选词和对应 logp。自定义问题可以替换 `--smoke-test` 为 `--check-cache 'Once upon a time'`。
 
+### 在 GPU 上复现表 4 的 GSM8K
+
+下载桥后，在本目录运行以下命令。
+
+```bash
+python gsm8k.py --output predictions.jsonl
+python analysis/check_gsm8k.py predictions.jsonl
+```
+
+程序校验 GSM8K 原始数据，用训练集零基第 0、5、11、19 条构造四个分步示例，先用 8 道独立题核验双端缓存，再测筛选后零基第 64–319 题。贪心生成最多 512 词元，遇 EOS、下一题或完整答案行停止。按下一题前最后一个带标记的数字评分，未解析计错。最后一行输出正确率，论文参考值为 **147/256**。硬件、批次布局和库版本可能改变贪心选择。历史目录 `experiments/rank64` 的 256 词元井号协议另计。
+
+离线运行可加 `--models ./models --data ./gsm8k`，分别放置上述底座和[原始 train.jsonl、test.jsonl](https://github.com/openai/grade-school-math/tree/master/grade_school_math/data)。请使用尚不存在的输出文件名。
+
 ### 无 GPU 复核
 
 ```bash
