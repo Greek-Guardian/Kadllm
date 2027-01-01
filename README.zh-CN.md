@@ -1,8 +1,10 @@
-[Synthetic Corpus Callosum: Generative Affine Relays Beyond Plato’s Key and the Rank of the World Conjecture](https://arxiv.org/abs/2612.47086) 的代码与权重见 [SCC 中文 README](Synthetic-Corpus-Callosum/README.zh-CN.md)。
-
 # Kadllm
 
-**快手电商广告的生成式召回**
+**一个仓库，两篇论文。** 主项目 [Kadllm](src/kadllm/) 研究快手电商广告的生成式召回。第二篇论文探讨两个冻结语言模型之间需要传递多少信息。
+
+**[Synthetic Corpus Callosum: Generative Affine Relays Beyond Plato’s Key and the Rank of the World Conjecture](Synthetic-Corpus-Callosum/paper.pdf)**
+
+[论文 PDF](Synthetic-Corpus-Callosum/paper.pdf) · [代码与权重位于 `Synthetic-Corpus-Callosum/`](Synthetic-Corpus-Callosum/README.zh-CN.md) · [arXiv](https://arxiv.org/abs/2612.47086)
 
 [English](README.md) | 简体中文
 

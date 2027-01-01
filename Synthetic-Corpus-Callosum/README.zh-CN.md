@@ -1,6 +1,6 @@
 # Synthetic Corpus Callosum: Generative Affine Relays Beyond Plato’s Key and the Rank of the World Conjecture
 
-[论文](https://arxiv.org/abs/2612.47086) · [Qwenlet r64 权重直链](https://media.githubusercontent.com/media/Greek-Guardian/Kadllm/main/Synthetic-Corpus-Callosum/checkpoints/qwenlet-r64.safetensors) · [全部权重与切点](README.md#checkpoint-guide) · [校验清单](registry/bridges.json)
+[论文 PDF](paper.pdf) · [arXiv](https://arxiv.org/abs/2612.47086) · [Qwenlet r64 权重直链](https://media.githubusercontent.com/media/Greek-Guardian/Kadllm/main/Synthetic-Corpus-Callosum/checkpoints/qwenlet-r64.safetensors) · [全部权重与切点](README.md#checkpoint-guide) · [校验清单](registry/bridges.json)
 
 新实验请从[通用训练与推理](docs/portable.md)和[数据复现](data/README.md)开始。Llama、Qwen2.5、Qwen3、Qwen3.5/3.8、Gemma 4 和 Muse 的文本主干现支持[统一适配与历史权重绑定](docs/special.md)，使用 `relay.py data`、`train`、`infer`。历史实验入口保留各自的分词方式和权重格式。
 

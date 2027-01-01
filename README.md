@@ -1,8 +1,10 @@
-[Synthetic Corpus Callosum: Generative Affine Relays Beyond Plato’s Key and the Rank of the World Conjecture](https://arxiv.org/abs/2612.47086) — [Code and checkpoints (SCC README)](Synthetic-Corpus-Callosum/README.md)
-
 # Kadllm
 
-**Generative retrieval for e-commerce advertising at Kuaishou**
+**Two papers, one repository.** [Kadllm](src/kadllm/) is the main project for generative ad retrieval at Kuaishou. Our second paper asks how much information two frozen language models need to exchange.
+
+**[Synthetic Corpus Callosum: Generative Affine Relays Beyond Plato’s Key and the Rank of the World Conjecture](Synthetic-Corpus-Callosum/paper.pdf)**
+
+[Paper PDF](Synthetic-Corpus-Callosum/paper.pdf) · [Code and checkpoints in `Synthetic-Corpus-Callosum/`](Synthetic-Corpus-Callosum/README.md) · [arXiv](https://arxiv.org/abs/2612.47086)
 
 English | [简体中文](README.zh-CN.md)
 
